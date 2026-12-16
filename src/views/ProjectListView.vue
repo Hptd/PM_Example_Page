@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { deleteProject, listProjects, saveProject } from '@/api/project'
-import { changePassword, logout } from '@/api/auth'
+import { changePassword, fetchMe, logout } from '@/api/auth'
 import { ApiError, getStoredUser } from '@/api/http'
 import { createProject, serializeProject } from '@/editor/core/schema'
 import type { ProjectRecord } from '@/api/types'
@@ -16,7 +16,7 @@ const loading = ref(false)
 const error = ref('')
 const showDialog = ref(false)
 const newName = ref('')
-const userName = computed(() => getStoredUser() || '用户')
+const userName = ref(getStoredUser() || '用户')
 const userMenu = ref(false)
 const showPwdDialog = ref(false)
 const oldPassword = ref('')
@@ -53,7 +53,7 @@ function closePwdDialog() {
 function validatePassword(): string {
   if (!oldPassword.value) return '请输入旧密码'
   if (!newPassword.value) return '请输入新密码'
-  if (newPassword.value.length < 6 || newPassword.value.length > 20) return '新密码长度必须在6到20个字符之间'
+  if (newPassword.value.length < 8 || newPassword.value.length > 128) return '新密码长度必须在8到128个字符之间'
   if (/["'<>\\|]/.test(newPassword.value)) return '新密码不能包含非法字符'
   if (newPassword.value !== confirmPassword.value) return '两次输入的新密码不一致'
   return ''
@@ -94,7 +94,19 @@ async function refresh() {
   }
 }
 
-onMounted(refresh)
+async function loadUser() {
+  try {
+    const user = await fetchMe()
+    userName.value = user.display_name || user.email
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 401) return
+  }
+}
+
+onMounted(() => {
+  void refresh()
+  void loadUser()
+})
 
 async function create() {
   const name = newName.value.trim()

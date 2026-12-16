@@ -9,6 +9,18 @@ const routes: RouteRecordRaw[] = [
     meta: { public: true }
   },
   {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/RegisterView.vue'),
+    meta: { public: true }
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('../views/ForgotPasswordView.vue'),
+    meta: { public: true }
+  },
+  {
     path: '/',
     name: 'projects',
     component: () => import('../views/ProjectListView.vue')
@@ -35,7 +47,7 @@ router.beforeEach((to) => {
   if (!to.meta.public && !authed) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if (to.name === 'login' && authed) {
+  if ((to.name === 'login' || to.name === 'register') && authed) {
     return { name: 'projects' }
   }
   return true

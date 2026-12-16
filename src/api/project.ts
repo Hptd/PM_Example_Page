@@ -7,7 +7,10 @@ export async function listProjects(keyword = ''): Promise<ListResult> {
     const rows = local.listProjects(keyword)
     return { rows, total: rows.length }
   }
-  return http<ListResult>({ url: `/pm/project/list?pageNum=1&pageSize=200&name=${encodeURIComponent(keyword)}` })
+  const result = await http<{ items: ProjectRecord[]; total: number }>({
+    url: `/pmPage/projects?page=1&size=200&name=${encodeURIComponent(keyword)}`
+  })
+  return { rows: result.items, total: result.total }
 }
 
 export async function getProject(id: string): Promise<ProjectRecord> {
@@ -16,15 +19,14 @@ export async function getProject(id: string): Promise<ProjectRecord> {
     if (!record) throw new Error('项目不存在')
     return record
   }
-  const response = await http<{ data: ProjectRecord }>({ url: `/pm/project/${id}` })
-  return response.data
+  return http<ProjectRecord>({ url: `/pmPage/projects/${id}` })
 }
 
 export async function saveProject(record: ProjectRecord): Promise<ProjectRecord> {
   if (USE_LOCAL) return local.saveProject(record)
   const method = record.id ? 'PUT' : 'POST'
-  const response = await http<{ data: ProjectRecord }>({ method, url: '/pm/project', body: record })
-  return response.data ?? record
+  const url = record.id ? `/pmPage/projects/${record.id}` : '/pmPage/projects'
+  return http<ProjectRecord>({ method, url, body: record })
 }
 
 export async function deleteProject(id: string): Promise<void> {
@@ -32,5 +34,5 @@ export async function deleteProject(id: string): Promise<void> {
     local.deleteProject(id)
     return
   }
-  await http({ method: 'DELETE', url: `/pm/project/${id}` })
+  await http<void>({ method: 'DELETE', url: `/pmPage/projects/${id}` })
 }

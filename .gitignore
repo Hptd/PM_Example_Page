@@ -14,3 +14,8 @@ main-files
 DESIGN.MD
 
 backend/dump.rdb
+.security
+.codeartsdoer
+
+.env
+.env.example

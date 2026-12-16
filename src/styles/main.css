@@ -140,6 +140,65 @@ textarea {
   font-size: 13px;
 }
 
+.auth-notice {
+  margin: 0;
+  color: #15803d;
+  font-size: 13px;
+}
+
+.auth-switch {
+  margin: 0;
+  text-align: center;
+  color: var(--pm-muted);
+  font-size: 13px;
+}
+
+.auth-switch a {
+  color: var(--pm-primary);
+  text-decoration: none;
+}
+
+.auth-forgot {
+  margin: -4px 0 0;
+  text-align: right;
+  font-size: 13px;
+}
+
+.auth-forgot a {
+  color: var(--pm-primary);
+  text-decoration: none;
+}
+
+.auth-code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-code-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-code-btn {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--pm-primary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.auth-code-btn:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.auth-code-btn:disabled {
+  color: var(--pm-muted);
+  cursor: not-allowed;
+}
+
 .auth-submit {
   height: 40px;
   border: none;

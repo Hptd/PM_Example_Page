@@ -26,9 +26,9 @@ export default defineConfig(({ mode }) => {
       port: 5174,
       proxy: {
         '/dev-api': {
-          target: env.VITE_PROXY_TARGET || 'http://localhost:8080',
+          target: env.VITE_PROXY_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/dev-api/, '')
+          rewrite: (path) => path.replace(/^\/dev-api/, '/api')
         }
       }
     }
