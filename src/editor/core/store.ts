@@ -168,6 +168,11 @@ export const useEditorStore = defineStore('editor', {
       this.project.name = name
     },
 
+    setProjectCss(css: string) {
+      this.project.customCss = css
+      this.dirty = true
+    },
+
     addFrame(x = 40, y = 40, size: { w: number; h: number } = { w: 1280, h: 800 }): ID {
       const frame = createFrame({ x, y, w: size.w, h: size.h })
       this.project.frames.push(frame)

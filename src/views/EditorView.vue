@@ -11,11 +11,13 @@ import { getProject, saveProject } from '@/api/project'
 import { ApiError } from '@/api/http'
 import { useAutosave } from '@/composables/useAutosave'
 import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
+import { useProjectCss } from '@/composables/useProjectCss'
 import { measureSvg, readPastedSvg, svgToDataUrl } from '@/editor/core/pasteSvg'
 import PalettePanel from '@/editor/panels/PalettePanel.vue'
 import PropertiesPanel from '@/editor/panels/PropertiesPanel.vue'
 import LayersPanel from '@/editor/panels/LayersPanel.vue'
 import CommentsPanel from '@/editor/panels/CommentsPanel.vue'
+import AiPanel from '@/editor/agent/AiPanel.vue'
 import CanvasView from '@/editor/canvas/CanvasView.vue'
 import AlignToolbar from '@/editor/components/AlignToolbar.vue'
 import { exportFrame } from '@/editor/export/exportFrame'
@@ -25,9 +27,10 @@ import { downloadText, safeFilename } from '@/editor/export/download'
 const route = useRoute()
 const router = useRouter()
 const store = useEditorStore()
+useProjectCss()
 
 const projectId = String(route.params.id)
-const rightTab = ref<'props' | 'layers' | 'comments'>('props')
+const rightTab = ref<'props' | 'layers' | 'comments' | 'ai'>('props')
 const loading = ref(true)
 const canvasRef = ref<InstanceType<typeof CanvasView> | null>(null)
 
@@ -243,15 +246,17 @@ function removeFrame(id: string) {
         <canvas-view ref="canvasRef" @frame-menu="onFrameMenu" />
       </main>
 
-      <aside class="editor-right">
+      <aside class="editor-right" :class="{ 'ai-open': rightTab === 'ai' }">
         <div class="tabs">
           <button :class="{ active: rightTab === 'props' }" @click="rightTab = 'props'">属性</button>
           <button :class="{ active: rightTab === 'layers' }" @click="rightTab = 'layers'">图层</button>
           <button :class="{ active: rightTab === 'comments' }" @click="rightTab = 'comments'">评论</button>
+          <button :class="{ active: rightTab === 'ai' }" @click="rightTab = 'ai'">AI</button>
         </div>
         <properties-panel v-show="rightTab === 'props'" />
         <layers-panel v-show="rightTab === 'layers'" />
         <comments-panel v-show="rightTab === 'comments'" />
+        <ai-panel v-show="rightTab === 'ai'" :project-id="projectId" />
       </aside>
     </div>
 

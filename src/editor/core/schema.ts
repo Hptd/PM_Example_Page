@@ -21,6 +21,7 @@ export interface Project {
   viewport: Viewport
   frames: Frame[]
   annotations: Record<ID, Comment[]>
+  customCss?: string
 }
 
 export interface Frame {
@@ -31,6 +32,7 @@ export interface Frame {
   w: number
   h: number
   background: string
+  style?: Record<string, string | number>
   tree: PMNode[]
 }
 
@@ -66,7 +68,8 @@ export function createProject(name = '未命名项目'): Project {
     version: PROJECT_VERSION,
     viewport: { x: 0, y: 0, zoom: 1 },
     frames: [],
-    annotations: {}
+    annotations: {},
+    customCss: ''
   }
 }
 
@@ -79,6 +82,7 @@ export function createFrame(partial: Partial<Frame> = {}): Frame {
     w: partial.w ?? 1280,
     h: partial.h ?? 800,
     background: partial.background ?? '#ffffff',
+    style: partial.style ?? {},
     tree: partial.tree ?? []
   }
 }
@@ -103,7 +107,8 @@ export function parseProject(raw: string): Project {
       zoom: data.viewport?.zoom ?? 1
     },
     frames: data.frames.map((frame) => normalizeFrame(frame)),
-    annotations: normalizeAnnotations(data.annotations)
+    annotations: normalizeAnnotations(data.annotations),
+    customCss: typeof data.customCss === 'string' ? data.customCss : ''
   }
   return project
 }
@@ -135,8 +140,18 @@ function normalizeFrame(frame: Partial<Frame>): Frame {
     w: Math.max(40, toFinite(frame.w, 1280)),
     h: Math.max(40, toFinite(frame.h, 800)),
     background: frame.background,
+    style: normalizeStyle(frame.style),
     tree: Array.isArray(frame.tree) ? frame.tree.map((node) => normalizeNode(node)) : []
   })
+}
+
+function normalizeStyle(raw: unknown): Record<string, string | number> {
+  if (!isRecord(raw)) return {}
+  const result: Record<string, string | number> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'string' || typeof value === 'number') result[key] = value
+  }
+  return result
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

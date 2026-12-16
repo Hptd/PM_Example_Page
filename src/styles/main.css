@@ -586,6 +586,21 @@ textarea.field__control {
   resize: vertical;
 }
 
+.project-css-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.project-css-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--pm-muted);
+  line-height: 1.5;
+}
+
 .field__control--color {
   padding: 2px;
   height: 30px;
@@ -782,6 +797,10 @@ textarea.field__control {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.editor-right.ai-open {
+  width: 360px;
 }
 
 .tabs {

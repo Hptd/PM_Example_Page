@@ -98,16 +98,22 @@ function collectFrameAnnotations(frame: Frame, annotations: Record<ID, Comment[]
   return result
 }
 
+function safeCustomCss(css: string): string {
+  return css.replace(/<\/style/gi, '<\\/style')
+}
+
 async function renderFrameBody(frame: Frame, options: RenderOptions): Promise<string> {
   const vnode = h(
     'div',
     {
       class: 'pm-frame',
+      'data-frame-id': frame.id,
       style: {
         position: 'relative',
+        background: frame.background,
+        ...(frame.style ?? {}),
         width: `${frame.w}px`,
         height: `${frame.h}px`,
-        background: frame.background,
         overflow: 'hidden'
       }
     },
@@ -116,7 +122,12 @@ async function renderFrameBody(frame: Frame, options: RenderOptions): Promise<st
   return renderToString(vnode)
 }
 
-function wrapDocument(title: string, body: string, annotationScript: string): string {
+function wrapDocument(
+  title: string,
+  body: string,
+  annotationScript: string,
+  customCss: string
+): string {
   return [
     '<!doctype html>',
     '<html lang="zh-CN">',
@@ -124,7 +135,7 @@ function wrapDocument(title: string, body: string, annotationScript: string): st
     '<meta charset="UTF-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
     `<title>${escapeHtml(title)}</title>`,
-    `<style>${BASE_CSS}${annotationScript ? ANNOTATED_CSS : ''}</style>`,
+    `<style>${BASE_CSS}${safeCustomCss(customCss)}${annotationScript ? ANNOTATED_CSS : ''}</style>`,
     '</head>',
     '<body>',
     body,
@@ -146,9 +157,10 @@ export async function exportFrame(frame: Frame, project: Project): Promise<Expor
 
   const payload = [`<script type="application/json" id="pm-annotations">${safeJson(annotationMap)}</script>`, `<script>${RUNTIME}</script>`].join('\n')
 
+  const customCss = project.customCss ?? ''
   return {
-    cleanHtml: wrapDocument(frame.name, cleanBody, ''),
-    annotatedHtml: wrapDocument(frame.name, annotatedBody, payload),
+    cleanHtml: wrapDocument(frame.name, cleanBody, '', customCss),
+    annotatedHtml: wrapDocument(frame.name, annotatedBody, payload, customCss),
     annotationMap
   }
 }

@@ -30,11 +30,12 @@ const {
 } = useFrameEditor(props, frameEl, (payload) => emit('frame-menu', payload))
 
 const frameStyle = computed(() => ({
+  background: props.frame.background,
+  ...(props.frame.style ?? {}),
   left: `${props.frame.x}px`,
   top: `${props.frame.y}px`,
   width: `${props.frame.w}px`,
-  height: `${props.frame.h}px`,
-  background: props.frame.background
+  height: `${props.frame.h}px`
 }))
 
 const anchors = computed(() => collectAnchors(props.frame.tree, store.project.annotations))

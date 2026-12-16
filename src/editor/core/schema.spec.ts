@@ -20,6 +20,21 @@ describe('schema', () => {
     expect(() => parseProject('{"name":"x"}')).toThrow()
   })
 
+  it('keeps project custom css and frame style', () => {
+    const project = createProject('CSS 项目')
+    project.customCss = '.pm-frame[data-frame-id="f1"]{background-image:linear-gradient(#fff,#000)}'
+    const frame = createFrame({
+      id: 'f1',
+      name: '首页',
+      style: { backgroundImage: 'linear-gradient(#fff,#000)', boxShadow: '0 0 10px #000' }
+    })
+    project.frames.push(frame)
+    const restored = parseProject(serializeProject(project))
+    expect(restored.customCss).toContain('.pm-frame[data-frame-id="f1"]')
+    expect(restored.frames[0]?.style?.backgroundImage).toBe('linear-gradient(#fff,#000)')
+    expect(parseProject(JSON.stringify({ name: 'x', frames: [] })).customCss).toBe('')
+  })
+
   it('normalizes malformed node values', () => {
     const raw = JSON.stringify({
       name: 'x',

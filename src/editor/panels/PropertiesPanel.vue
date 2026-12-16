@@ -94,6 +94,11 @@ function onLayer(direction: 'front' | 'back' | 'up' | 'down') {
 function onAlign(mode: AlignMode) {
   store.alignSelection(mode)
 }
+
+function onProjectCss(event: Event) {
+  const value = (event.target as HTMLTextAreaElement).value
+  store.mutate(() => store.setProjectCss(value))
+}
 </script>
 
 <template>
@@ -114,6 +119,19 @@ function onAlign(mode: AlignMode) {
           <span class="field__label">背景</span>
           <input class="field__control field__control--color" type="color" :value="frame.background" @input="onFrameBackground" />
         </label>
+      </section>
+      <section class="prop-section">
+        <h4>项目 CSS</h4>
+        <textarea
+          class="field__control project-css-input"
+          rows="8"
+          placeholder=".pm-frame[data-frame-id=&quot;...&quot;] { background-image: linear-gradient(...); }"
+          :value="store.project.customCss ?? ''"
+          @change="onProjectCss"
+        ></textarea>
+        <p class="project-css-hint">
+          作用于全部页面和导出 HTML。建议使用 .pm-frame、[data-frame-id]、[data-pm-id] 选择器，避免影响编辑器界面。
+        </p>
       </section>
     </template>
 
