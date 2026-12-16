@@ -53,22 +53,20 @@ onMounted(reloadCustomWidgets)
 
 const dialog = reactive({
   visible: false,
-  tab: 'file' as 'file' | 'svg' | 'node',
+  tab: 'svg' as 'svg' | 'node',
   name: '',
   svgCode: '',
   error: ''
 })
-const pending = ref<{ src: string; w: number; h: number } | null>(null)
 
 const selectedName = computed(() => (store.selectedNode ? displayName(store.selectedNode) : ''))
 
 function openDialog() {
   dialog.visible = true
-  dialog.tab = 'file'
+  dialog.tab = 'svg'
   dialog.name = ''
   dialog.svgCode = ''
   dialog.error = ''
-  pending.value = null
 }
 
 function closeDialog() {
@@ -84,19 +82,6 @@ function measure(src: string): Promise<{ w: number; h: number }> {
   })
 }
 
-function onFileChange(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = async () => {
-    const src = String(reader.result)
-    const size = await measure(src)
-    pending.value = { src, ...size }
-    if (!dialog.name) dialog.name = file.name.replace(/\.[^.]+$/, '')
-  }
-  reader.readAsDataURL(file)
-}
-
 async function confirmDialog() {
   const name = dialog.name.trim()
   dialog.error = ''
@@ -105,13 +90,7 @@ async function confirmDialog() {
     return
   }
   try {
-    if (dialog.tab === 'file') {
-      if (!pending.value) {
-        dialog.error = '请选择图片或 SVG 文件'
-        return
-      }
-      addCustomSvg(name, pending.value.src, pending.value.w, pending.value.h)
-    } else if (dialog.tab === 'svg') {
+    if (dialog.tab === 'svg') {
       const code = dialog.svgCode.trim()
       if (!code) {
         dialog.error = '请粘贴 SVG 代码'
@@ -168,7 +147,7 @@ function removeCustom(event: Event, widget: CustomWidget) {
             <span>{{ item.name }}</span>
           </div>
         </div>
-        <p v-if="!visibleCustom.length && !searching" class="palette-hint">点击 ＋ 导入 SVG，或保存画布中选中的组件</p>
+        <p v-if="!visibleCustom.length && !searching" class="palette-hint">点击 ＋ 粘贴 SVG，或保存画布中选中的组件</p>
       </div>
     </div>
 
@@ -197,17 +176,12 @@ function removeCustom(event: Event, widget: CustomWidget) {
       <div class="custom-dialog">
         <h3 class="custom-dialog__title">新增自定义组件</h3>
         <div class="custom-dialog__tabs">
-          <button :class="{ active: dialog.tab === 'file' }" @click="dialog.tab = 'file'; dialog.error = ''">导入文件</button>
           <button :class="{ active: dialog.tab === 'svg' }" @click="dialog.tab = 'svg'; dialog.error = ''">粘贴 SVG</button>
           <button :class="{ active: dialog.tab === 'node' }" @click="dialog.tab = 'node'; dialog.error = ''">保存选中组件</button>
         </div>
 
         <div class="custom-dialog__body">
-          <template v-if="dialog.tab === 'file'">
-            <input type="file" accept="image/svg+xml,image/png,image/jpeg" @change="onFileChange" />
-            <img v-if="pending" :src="pending.src" alt="" class="custom-dialog__preview" />
-          </template>
-          <template v-else-if="dialog.tab === 'svg'">
+          <template v-if="dialog.tab === 'svg'">
             <textarea v-model="dialog.svgCode" class="custom-dialog__code" placeholder="粘贴 &lt;svg&gt;…&lt;/svg&gt; 代码"></textarea>
           </template>
           <template v-else>
