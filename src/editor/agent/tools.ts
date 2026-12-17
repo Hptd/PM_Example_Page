@@ -2,13 +2,10 @@ import { registry, displayName } from '@/editor/core/registry'
 import { findFrame, findNode } from '@/editor/core/tree'
 import type { PMNode } from '@/editor/core/schema'
 import { nextFramePosition } from '@/editor/core/framePresets'
+import { useEditorStore } from '@/editor/core/store'
 import type { AiToolCall } from '@/api/ai'
-import {
-  applyPresetToFrames,
-  applyPresetToSelection,
-  STYLE_PRESETS,
-  type EditorStore
-} from './stylePresets'
+
+export type EditorStore = ReturnType<typeof useEditorStore>
 
 export interface AgentToolDef {
   name: string
@@ -108,8 +105,7 @@ function summarizeProject(store: EditorStore): Record<string, unknown> {
           resolved: Boolean(comment.resolved)
         }))
       ])
-    ),
-    stylePresets: STYLE_PRESETS.map((preset) => ({ id: preset.id, name: preset.name }))
+    )
   }
 }
 
@@ -414,16 +410,6 @@ function addComment(args: Record<string, unknown>, store: EditorStore): unknown 
   return { ok: true, nodeId, commentId: comment.id, text: comment.text }
 }
 
-function applyStylePreset(args: Record<string, unknown>, store: EditorStore): unknown {
-  const preset = requireString(args, 'preset')
-  const scope = optionalString(args.scope) ?? 'all'
-  if (scope === 'selection') {
-    return { ok: true, scope, ...applyPresetToSelection(store, preset, store.selectedIds) }
-  }
-  const frameId = optionalString(args.frameId)
-  return { ok: true, scope: frameId ? 'frame' : 'all', ...applyPresetToFrames(store, preset, frameId) }
-}
-
 export const AGENT_TOOLS: AgentToolDef[] = [
   {
     name: 'read_project',
@@ -657,26 +643,6 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     },
     mutating: true,
     execute: addComment
-  },
-  {
-    name: 'apply_style_preset',
-    description: '应用一键美化风格预设到全部页面、指定页面或当前选中元素。',
-    parameters: {
-      type: 'object',
-      properties: {
-        preset: { type: 'string', enum: STYLE_PRESETS.map((preset) => preset.id) },
-        scope: {
-          type: 'string',
-          enum: ['all', 'selection'],
-          description: '默认 all；selection 表示只处理当前选中元素'
-        },
-        frameId: { type: 'string', description: '指定页面 ID，scope=all 时生效' }
-      },
-      required: ['preset'],
-      additionalProperties: false
-    },
-    mutating: true,
-    execute: applyStylePreset
   }
 ]
 

@@ -18,7 +18,6 @@ import { ApiError } from '@/api/http'
 import { getProviderKey } from './secrets'
 import { DEFAULT_CONTEXT_WINDOW, estimateContextTokens, estimateTokens, runAgentTurn } from './runtime'
 import { friendlyErrorMessage } from './friendlyError'
-import { STYLE_PRESETS, applyPresetToFrames } from './stylePresets'
 import AiProviderDialog from './AiProviderDialog.vue'
 
 const props = defineProps<{ projectId: string }>()
@@ -76,8 +75,6 @@ function ensureLiveAssistant(round: number): LiveMessage {
   return liveMessages.value[liveMessages.value.length - 1]!
 }
 
-const presetId = ref(STYLE_PRESETS[0]!.id)
-const styleNotice = ref('')
 const messageListRef = ref<HTMLElement | null>(null)
 
 const selectedProvider = computed(() =>
@@ -275,7 +272,6 @@ async function send() {
   const text = input.value.trim()
   if (!text || sending.value) return
   error.value = ''
-  styleNotice.value = ''
   const provider = selectedProvider.value
   if (!provider) {
     error.value = '请先新增并选择模型配置'
@@ -389,22 +385,6 @@ function stop() {
   abortController?.abort()
 }
 
-function applyPreset() {
-  error.value = ''
-  styleNotice.value = ''
-  if (!store.project.frames.length) {
-    error.value = '当前项目还没有页面，无法应用风格'
-    return
-  }
-  try {
-    const info = store.mutate(() => applyPresetToFrames(store, presetId.value))
-    const presetName = STYLE_PRESETS.find((item) => item.id === info.preset)?.name ?? info.preset
-    styleNotice.value = `已应用「${presetName}」到 ${info.frames} 个页面 / ${info.nodes} 个组件`
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : '应用风格失败'
-  }
-}
-
 function roleLabel(role: AiMessage['role']): string {
   if (role === 'user') return '我'
   if (role === 'assistant') return 'AI'
@@ -493,16 +473,6 @@ onMounted(() => {
           删除
         </button>
       </div>
-
-      <div class="ai-panel__row ai-style-row">
-        <select v-model="presetId" class="ai-select" aria-label="选择风格预设">
-          <option v-for="preset in STYLE_PRESETS" :key="preset.id" :value="preset.id">
-            {{ preset.name }}
-          </option>
-        </select>
-        <button class="ai-mini-btn ai-mini-btn--primary" @click="applyPreset">一键美化</button>
-      </div>
-      <p v-if="styleNotice" class="ai-hint ai-hint--ok">{{ styleNotice }}</p>
     </div>
 
     <div ref="messageListRef" class="ai-messages">
@@ -873,10 +843,6 @@ onMounted(() => {
 
 .ai-hint--warn {
   color: #b45309;
-}
-
-.ai-hint--ok {
-  color: #15803d;
 }
 
 .ai-error {

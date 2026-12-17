@@ -154,31 +154,6 @@ describe('agent tools', () => {
     expect(store.project.annotations[ids[0]!]?.[0]?.text).toBe('批量标注')
   })
 
-  it('applies style preset to selection only', () => {
-    const store = freshStore()
-    const frameId = store.addFrame(0, 0)
-    let selectedId = ''
-    store.mutate(() => {
-      const first = store.addWidget('pm-button', frameId, 0, 0)
-      store.addWidget('pm-button', frameId, 100, 0)
-      if (first) selectedId = first
-    })
-    store.select(selectedId)
-    const results = executeToolCalls(store, [
-      {
-        id: 'call_1',
-        type: 'function',
-        function: {
-          name: 'apply_style_preset',
-          arguments: '{"preset":"fresh","scope":"selection"}'
-        }
-      }
-    ])
-    expect(JSON.parse(results[0]!.content).result.nodes).toBe(1)
-    expect(store.project.frames[0]?.tree[0]?.style.background).toBe('#0d9488')
-    expect(store.project.frames[0]?.tree[1]?.style.background).toBe('#2563eb')
-  })
-
   it('keeps truncated tool results as valid json', () => {
     const store = freshStore()
     const frameId = store.addFrame(0, 0)

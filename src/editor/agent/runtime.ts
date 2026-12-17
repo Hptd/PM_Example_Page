@@ -6,9 +6,9 @@ import {
   executeToolCalls,
   getOpenAiTools,
   selectionContext,
+  type EditorStore,
   type ToolExecutionResult
 } from './tools'
-import type { EditorStore } from './stylePresets'
 
 export const DEFAULT_CONTEXT_WINDOW = 128000
 
@@ -75,13 +75,12 @@ function systemPrompt(store: EditorStore): string {
     '规则：',
     '1. 只能通过提供的工具读取或修改项目，不要输出可执行 HTML/JavaScript，也不要生成 script、on* 事件属性。',
     '2. 不确定页面或组件 ID 时先调用 read_project；不确定组件类型和属性时调用 list_widgets。',
-    '3. 用户说“选中的元素/选中的组件”时，必须优先使用 read_selection 查看当前选中详情，并用 update_selection、add_selection_comment、align_selection、distribute_selection 或 apply_style_preset(scope=selection) 处理选中元素。',
+    '3. 用户说“选中的元素/选中的组件”时，必须优先使用 read_selection 查看当前选中详情，并用 update_selection、add_selection_comment、align_selection 或 distribute_selection 处理选中元素。',
     '4. 组件坐标相对页面左上角；页面尺寸通常为 1280x800，布局不要超出页面范围。',
     '5. 新增页面/组件时按工具返回的 ID 继续后续操作，禁止编造 ID。',
-    '6. 用户要求美化时可调用 apply_style_preset，可选预设见 read_project 返回的 stylePresets。',
-    '7. 评论说明要简洁、具体，用于导出原型标注。',
-    '8. 项目级自定义 CSS 通过 update_project(customCss) 修改，可针对 .pm-frame[data-frame-id="..."] 设置页面/背景层样式，针对 [data-pm-id="..."] 设置元素样式；优先使用这些选择器，不要写 body/html 等会影响编辑器界面的全局规则。页面背景层也可以用 update_frame(style)。',
-    '9. 修改完成后用中文简短总结做了什么，不要重复贴出整个项目结构。'
+    '6. 评论说明要简洁、具体，用于导出原型标注。',
+    '7. 项目级自定义 CSS 通过 update_project(customCss) 修改，可针对 .pm-frame[data-frame-id="..."] 设置页面/背景层样式，针对 [data-pm-id="..."] 设置元素样式；优先使用这些选择器，不要写 body/html 等会影响编辑器界面的全局规则。页面背景层也可以用 update_frame(style)。',
+    '8. 修改完成后用中文简短总结做了什么，不要重复贴出整个项目结构。'
   ].join('\n')
 }
 
