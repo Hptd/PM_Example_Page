@@ -251,7 +251,7 @@ function removeFrame(id: string) {
           <button :class="{ active: rightTab === 'props' }" @click="rightTab = 'props'">属性</button>
           <button :class="{ active: rightTab === 'layers' }" @click="rightTab = 'layers'">图层</button>
           <button :class="{ active: rightTab === 'comments' }" @click="rightTab = 'comments'">评论</button>
-          <button :class="{ active: rightTab === 'ai' }" @click="rightTab = 'ai'">AI</button>
+          <button class="tab-ai" :class="{ active: rightTab === 'ai' }" @click="rightTab = 'ai'"><span>AI</span></button>
         </div>
         <properties-panel v-show="rightTab === 'props'" />
         <layers-panel v-show="rightTab === 'layers'" />

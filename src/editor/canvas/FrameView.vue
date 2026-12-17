@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type CSSProperties } from 'vue'
+import { computed, nextTick, ref, type CSSProperties } from 'vue'
 import type { Frame } from '@/editor/core/schema'
 import { useEditorStore } from '@/editor/core/store'
 import { collectAnchors } from '@/editor/core/hitTest'
@@ -12,6 +12,40 @@ const emit = defineEmits<{ (e: 'frame-menu', payload: { frameId: string; x: numb
 
 const store = useEditorStore()
 const frameEl = ref<HTMLElement | null>(null)
+const editingLabel = ref(false)
+const labelDraft = ref('')
+const labelEl = ref<HTMLInputElement | null>(null)
+
+function startLabelEdit() {
+  labelDraft.value = props.frame.name
+  editingLabel.value = true
+  void nextTick(() => {
+    labelEl.value?.focus()
+    labelEl.value?.select()
+  })
+}
+
+function commitLabel() {
+  if (!editingLabel.value) return
+  editingLabel.value = false
+  const name = labelDraft.value.trim()
+  if (!name || name === props.frame.name) return
+  store.mutate(() => store.updateFrame(props.frame.id, { name }))
+}
+
+function cancelLabel() {
+  editingLabel.value = false
+}
+
+function onLabelKeydown(event: KeyboardEvent) {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    commitLabel()
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    cancelLabel()
+  }
+}
 
 const {
   handles,
@@ -123,7 +157,30 @@ const selectionBoxes = computed<{ id: string; style: CSSProperties }[]>(() => {
       {{ anchor.count }}
     </button>
 
-    <div class="pm-frame-label" :style="{ top: `${-20 / zoom}px`, fontSize: `${12 / zoom}px` }">
+    <input
+      v-if="editingLabel"
+      ref="labelEl"
+      v-model="labelDraft"
+      class="pm-frame-label-input"
+      :style="{
+        top: `${-20 / zoom}px`,
+        fontSize: `${12 / zoom}px`,
+        width: `${Math.max(96, Math.max(labelDraft.length, frame.name.length) * 12 + 20) / zoom}px`,
+        height: `${18 / zoom}px`,
+        padding: `0 ${2 / zoom}px`
+      }"
+      @pointerdown.stop
+      @dblclick.stop
+      @keydown="onLabelKeydown"
+      @blur="commitLabel"
+    />
+    <div
+      v-else
+      class="pm-frame-label"
+      :style="{ top: `${-20 / zoom}px`, fontSize: `${12 / zoom}px` }"
+      @pointerdown.stop
+      @dblclick.stop="startLabelEdit"
+    >
       {{ frame.name }}
     </div>
   </div>
