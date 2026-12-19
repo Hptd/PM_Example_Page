@@ -1,4 +1,5 @@
 import type { AiExtra, AiProvider, AiToolCall } from '@/api/ai'
+import { apiUrl, getToken } from '@/api/http'
 
 export interface LlmMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
@@ -22,7 +23,7 @@ export interface LlmResponse {
 
 interface ChatRequestParams {
   provider: AiProvider
-  apiKey: string
+  apiKey?: string | null
   messages: LlmMessage[]
   tools?: Array<Record<string, unknown>>
   signal?: AbortSignal
@@ -241,20 +242,43 @@ export async function chatCompletion(params: ChatRequestParams): Promise<LlmResp
   const { provider, apiKey, messages, tools, signal, onDelta } = params
   const streamEnabled = params.stream !== false
   const extra: AiExtra = provider.extra ?? {}
-  const body: Record<string, unknown> = {
-    model: provider.model,
-    messages,
-    stream: streamEnabled
-  }
-  if (extra.temperature !== undefined) body.temperature = extra.temperature
-  if (extra.topP !== undefined) body.top_p = extra.topP
-  if (tools?.length) {
-    body.tools = tools
-    body.tool_choice = 'auto'
+  const isProxy = provider.executionMode === 'proxy'
+  let body: Record<string, unknown>
+  if (isProxy) {
+    body = {
+      providerId: provider.id,
+      model: provider.model,
+      messages,
+      stream: streamEnabled
+    }
+    if (extra.temperature !== undefined) body.temperature = extra.temperature
+    if (extra.topP !== undefined) body.topP = extra.topP
+    if (extra.maxTokens !== undefined) body.maxTokens = extra.maxTokens
+    if (tools?.length) {
+      body.tools = tools
+      body.toolChoice = 'auto'
+    }
+  } else {
+    body = {
+      model: provider.model,
+      messages,
+      stream: streamEnabled
+    }
+    if (extra.temperature !== undefined) body.temperature = extra.temperature
+    if (extra.topP !== undefined) body.top_p = extra.topP
+    if (tools?.length) {
+      body.tools = tools
+      body.tool_choice = 'auto'
+    }
   }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  if (isProxy) {
+    const token = getToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  } else if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`
+  }
 
   const controller = new AbortController()
   let timedOut = false
@@ -270,7 +294,7 @@ export async function chatCompletion(params: ChatRequestParams): Promise<LlmResp
 
   let response: Response
   try {
-    response = await fetch(endpointOf(provider.baseUrl), {
+    response = await fetch(isProxy ? apiUrl('/ai/chat') : endpointOf(provider.baseUrl), {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
@@ -290,7 +314,7 @@ export async function chatCompletion(params: ChatRequestParams): Promise<LlmResp
     text = await response.text()
     clearTimeout(timeout)
     if (signal) signal.removeEventListener('abort', onAbort)
-    if (streamEnabled && [400, 422, 501].includes(response.status)) {
+    if (!isProxy && streamEnabled && [400, 422, 501].includes(response.status)) {
       return chatCompletion({ ...params, stream: false })
     }
     let payload: Record<string, unknown> = {}

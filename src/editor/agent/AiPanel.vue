@@ -85,7 +85,8 @@ const currentConversation = computed(
 )
 const selectedProviderMissingKey = computed(() => {
   const provider = selectedProvider.value
-  if (!provider?.hasApiKey) return false
+  if (!provider || provider.executionMode === 'proxy') return false
+  if (!provider.hasApiKey) return false
   return !provider.apiKey && !getProviderKey(provider.id)
 })
 
@@ -278,8 +279,9 @@ async function send() {
     dialogOpen.value = true
     return
   }
-  const apiKey = provider.apiKey ?? getProviderKey(provider.id)
-  if (provider.hasApiKey && !apiKey) {
+  const isProxy = provider.executionMode === 'proxy'
+  const apiKey = isProxy ? '' : (provider.apiKey ?? getProviderKey(provider.id))
+  if (!isProxy && provider.hasApiKey && !apiKey) {
     error.value = '服务器配置缺少可读取的 API Key，请打开配置重新保存一次密钥'
     dialogOpen.value = true
     return

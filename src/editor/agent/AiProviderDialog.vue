@@ -42,14 +42,16 @@ const form = reactive({
 const isEditing = computed(() => Boolean(editingId.value))
 const localKey = computed(() => (editingId.value ? getProviderKey(editingId.value) : ''))
 const selectedProvider = computed(() => providers.value.find((item) => item.id === editingId.value))
+const isProxyProvider = computed(() => selectedProvider.value?.executionMode === 'proxy')
 const needsLocalKey = computed(
   () =>
+    !isProxyProvider.value &&
     Boolean(selectedProvider.value?.hasApiKey) &&
     !selectedProvider.value?.apiKey &&
     !localKey.value
 )
 const hasStoredKey = computed(
-  () => Boolean(selectedProvider.value?.apiKey) || Boolean(localKey.value)
+  () => !isProxyProvider.value && (Boolean(selectedProvider.value?.apiKey) || Boolean(localKey.value))
 )
 
 function resetForm() {
@@ -172,11 +174,14 @@ async function save() {
     let saved: AiProvider
     if (editingId.value) {
       saved = await updateProvider(editingId.value, payload)
-      if (apiKey && !form.clearKey) setProviderKey(saved.id, apiKey)
-      else if (form.clearKey) clearProviderKey(saved.id)
+      if (saved.executionMode === 'direct' && apiKey && !form.clearKey) {
+        setProviderKey(saved.id, apiKey)
+      } else {
+        clearProviderKey(saved.id)
+      }
     } else {
       saved = await createProvider(payload)
-      if (apiKey) setProviderKey(saved.id, apiKey)
+      if (saved.executionMode === 'direct' && apiKey) setProviderKey(saved.id, apiKey)
     }
     await load(saved.id)
     fillForm(providers.value.find((item) => item.id === saved.id) ?? saved)
@@ -255,7 +260,9 @@ async function makeDefault() {
               {{ provider.name }}
               <em v-if="provider.isDefault">默认</em>
             </span>
-            <span class="ai-provider-item__meta">{{ provider.model }}</span>
+            <span class="ai-provider-item__meta">
+              {{ provider.executionMode === 'proxy' ? '代理' : '直连' }} · {{ provider.model }}
+            </span>
           </button>
         </aside>
 
@@ -268,6 +275,9 @@ async function makeDefault() {
             <span>接口地址（OpenAI 兼容）</span>
             <input v-model="form.baseUrl" placeholder="https://api.deepseek.com/v1" />
           </label>
+          <p v-if="isEditing && selectedProvider" class="ai-hint">
+            调用方式：{{ selectedProvider.executionMode === 'proxy' ? '后端代理（公网模型）' : '前端直连（本地/内网模型）' }}，由接口地址自动判定。
+          </p>
           <label class="ai-field">
             <span>模型名称</span>
             <input v-model="form.model" placeholder="deepseek-chat / qwen2.5:7b" />
@@ -295,9 +305,9 @@ async function makeDefault() {
           </p>
           <p v-if="isEditing && selectedProvider?.hasApiKey" class="ai-hint">
             {{
-              selectedProvider.apiKey
-                ? '服务器已返回完整密钥，换设备登录后可直接使用。'
-                : '当前后端未返回明文密钥，暂按本机密钥兼容；后端更新后自动跨设备可用。'
+              isProxyProvider
+                ? '代理模式密钥由后端保存，前端无需读取。'
+                : '服务器已返回完整密钥，换设备登录后可直接使用。'
             }}
           </p>
           <label v-if="isEditing" class="ai-check">

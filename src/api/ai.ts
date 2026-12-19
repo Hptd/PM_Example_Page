@@ -7,12 +7,15 @@ export interface AiExtra {
   timeoutMs?: number
 }
 
+export type AiExecutionMode = 'proxy' | 'direct'
+
 export interface AiProvider {
   id: string
   name: string
   providerType: string
   baseUrl: string
   model: string
+  executionMode: AiExecutionMode
   apiKey?: string | null
   hasApiKey: boolean
   apiKeyHint: string | null
@@ -27,6 +30,7 @@ export interface AiProviderPayload {
   providerType?: string
   baseUrl?: string
   model?: string
+  executionMode?: AiExecutionMode
   apiKey?: string | null
   clearApiKey?: boolean
   extra?: AiExtra | null

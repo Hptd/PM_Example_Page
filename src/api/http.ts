@@ -6,6 +6,10 @@ export const USER_KEY = 'pm_user'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/dev-api'
 
+export function apiUrl(path: string): string {
+  return BASE + path
+}
+
 export const USE_LOCAL = (import.meta.env.VITE_USE_LOCAL as string | undefined) !== 'false'
 
 export const sessionExpired = ref(false)

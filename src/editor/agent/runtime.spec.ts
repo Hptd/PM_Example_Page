@@ -12,6 +12,7 @@ const provider: AiProvider = {
   providerType: 'openai_compatible',
   baseUrl: 'http://127.0.0.1:9999/v1',
   model: 'mock-model',
+  executionMode: 'direct',
   hasApiKey: false,
   apiKeyHint: null,
   extra: { temperature: 0.2 },

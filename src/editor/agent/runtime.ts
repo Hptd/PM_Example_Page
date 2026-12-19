@@ -156,7 +156,7 @@ export interface AssistantSnapshot {
 
 export interface AgentTurnParams {
   provider: AiProvider
-  apiKey: string
+  apiKey?: string | null
   history: AiMessage[]
   userText: string
   store: EditorStore
